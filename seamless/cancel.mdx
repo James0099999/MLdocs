@@ -2,7 +2,7 @@
 title: "Cancel"
 ---
 
-The `cancel` callback is sent when a player's bet fails to complete — due to network issues, timeouts, or system errors. Your server must refund the full bet amount back to the player's balance to ensure account accuracy. This operation is idempotent — if your wallet receives more than one request with the same `transactionId`, you must register the refund only once.
+The `cancel` callback is sent when a player’s bet fails to complete — due to network issues, timeouts, or system errors. Your server must reverse the original transaction: refund the bet for a `bet,` or refund the bet and take back the win for a `betwin`. This operation is idempotent — if your wallet receives more than one request with the same `transactionId`, you must register the refund only once. 
 
 **_No need to add "Cancel" at the end of your callback URL; you can get the request body "command" to identify which callback is coming._**
 
@@ -64,7 +64,11 @@ Your server must respond with HTTP 200 and a JSON body containing the following 
 | `ERR_UNKNOWN` | Internal server error |
 
 <Warning>
-  Respond within 20 seconds. If the request times out, the HTTP status is not 200, the body cannot be parsed, or `statusCode` is `ERR_UNKNOWN`, we resend the same request up to 10 more times (11 in total), at least 10 seconds apart.`OK`, `ERR_TRANSACTION_DOES_NOT_EXIST`, and `ERR_TRANSACTION_ROLLED_BACK` complete the cancellation. Any other error status is final and is not retried.
+  Respond within 20 seconds. If the request times out, the HTTP status is not 200, the body cannot be parsed, or `statusCode` is `ERR_UNKNOWN`, we resend the same request up to 10 more times (11 in total), at least 10 seconds apart.
+
+  `OK`, `ERR_TRANSACTION_DOES_NOT_EXIST`, and `ERR_TRANSACTION_ROLLED_BACK` complete the cancellation. Any other error status is final and is not retried.
+
+  Use `transactionId` to locate the original bet in your database. If it was never recorded, return `OK` or `ERR_TRANSACTION_DOES_NOT_EXIST` with the current balance. There is nothing to refund.
 </Warning>
 
 ## Examples
